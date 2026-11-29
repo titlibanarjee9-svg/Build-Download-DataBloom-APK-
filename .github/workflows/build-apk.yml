@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Build DataBloom Debug APK
@@ -19,17 +22,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK & accept licenses
-        uses: android-actions/setup-android@v3
-
       - name: Accept Android SDK licenses
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          fi
 
       - name: Restore debug signing keystore
         run: |
           if [ -f debug.keystore.base64 ]; then
-            base64 --decode debug.keystore.base64 > debug.keystore
+            tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore
           else
             keytool -genkeypair -v \
               -keystore debug.keystore \
@@ -50,10 +53,26 @@ jobs:
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon
 
+      - name: Prepare downloadable APK file
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "${RUNNER_TEMP}/DataBloom.apk"
+
       - name: Upload DataBloom APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: DataBloom-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/DataBloom.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish direct APK download in GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest-apk > /dev/null 2>&1; then
+            gh release upload latest-apk "${RUNNER_TEMP}/DataBloom.apk" --clobber
+          else
+            gh release create latest-apk "${RUNNER_TEMP}/DataBloom.apk" \
+              --title "DataBloom Latest APK" \
+              --notes "Automatically built DataBloom Android APK. Click DataBloom.apk below to download directly."
+          fi
