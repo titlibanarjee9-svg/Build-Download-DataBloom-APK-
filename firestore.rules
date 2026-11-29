@@ -1,0 +1,311 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'titlibanarjee9@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() &&
+              exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMINISTRATOR');
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidRole(role) {
+      return role in ['ADMINISTRATOR', 'PROJECT_COORDINATOR', 'TECHNICAL_EXPERT', 'FIELD_ENUMERATOR', 'ANALYST'];
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             isValidRole(data.role) &&
+             (!('designation' in data) || (data.designation is string && data.designation.size() <= 120)) &&
+             (!('languagePreference' in data) || data.languagePreference in ['en', 'as']) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBeneficiary(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.beneficiaryCode is string && data.beneficiaryCode.size() >= 3 && data.beneficiaryCode.size() <= 64 &&
+             data.headName is string && data.headName.size() >= 1 && data.headName.size() <= 120 &&
+             (!('gender' in data) || data.gender in ['M', 'F', 'O', '']) &&
+             (!('age' in data) || (data.age is int && data.age >= 0 && data.age <= 120)) &&
+             (!('socialCategory' in data) || data.socialCategory in ['SC', 'ST', 'OBC', 'General', '']) &&
+             data.village is string && data.village.size() >= 1 && data.village.size() <= 120 &&
+             (!('block' in data) || (data.block is string && data.block.size() <= 120)) &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 120 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
+             data.surveyStatus in ['PENDING', 'DRAFT', 'SUBMITTED'] &&
+             (!('latestSurveyId' in data) || (data.latestSurveyId is string && data.latestSurveyId.size() <= 128)) &&
+             (!('enumeratorName' in data) || (data.enumeratorName is string && data.enumeratorName.size() <= 120)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSurvey(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.beneficiaryId is string && isValidId(data.beneficiaryId) &&
+             data.beneficiaryCode is string && data.beneficiaryCode.size() >= 3 && data.beneficiaryCode.size() <= 64 &&
+             data.surveyCode is string && data.surveyCode.size() >= 3 && data.surveyCode.size() <= 64 &&
+             data.questionnaireVersion is int && data.questionnaireVersion >= 1 && data.questionnaireVersion <= 1000 &&
+             data.status in ['DRAFT', 'SUBMITTED'] &&
+             data.consentObtained is bool &&
+             data.village is string && data.village.size() >= 1 && data.village.size() <= 120 &&
+             (!('district' in data) || (data.district is string && data.district.size() <= 120)) &&
+             data.headName is string && data.headName.size() >= 1 && data.headName.size() <= 120 &&
+             (!('respondentName' in data) || (data.respondentName is string && data.respondentName.size() <= 120)) &&
+             (!('enumeratorName' in data) || (data.enumeratorName is string && data.enumeratorName.size() <= 120)) &&
+             data.section1 is map &&
+             data.section2 is map &&
+             data.section3 is map &&
+             data.section4 is list && data.section4.size() <= 20 &&
+             data.section6 is map &&
+             data.section7 is map &&
+             (!('customResponses' in data) || data.customResponses is map) &&
+             data.editCount is int && data.editCount >= 0 && data.editCount <= 1000 &&
+             (!('submittedAt' in data) || isValidTimestamp(data.submittedAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMusselObservation(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.beneficiaryId is string && isValidId(data.beneficiaryId) &&
+             (!('surveyId' in data) || (data.surveyId is string && data.surveyId.size() <= 128)) &&
+             data.beneficiaryName is string && data.beneficiaryName.size() >= 1 && data.beneficiaryName.size() <= 120 &&
+             data.village is string && data.village.size() >= 1 && data.village.size() <= 120 &&
+             data.stage in ['JUVENILE', 'SUB_ADULT', 'ADULT', 'BROODSTOCK', 'IMPLANTED', 'POST_OPERATIVE', 'GROW_OUT', 'HARVEST_READY'] &&
+             data.cultureActivity is string && data.cultureActivity.size() >= 1 && data.cultureActivity.size() <= 160 &&
+             data.observationDate is string && data.observationDate.size() >= 4 && data.observationDate.size() <= 32 &&
+             data.cultureCycle is string && data.cultureCycle.size() >= 1 && data.cultureCycle.size() <= 64 &&
+             data.year is int && data.year >= 2000 && data.year <= 2100 &&
+             data.stockingDensity is number && data.stockingDensity >= 0 &&
+             data.numberAvailable is int && data.numberAvailable >= 0 &&
+             data.initialCohortCount is int && data.initialCohortCount >= 0 &&
+             data.averageLengthMm is number && data.averageLengthMm >= 0 &&
+             data.averageWeightG is number && data.averageWeightG >= 0 &&
+             data.mortalityCount is int && data.mortalityCount >= 0 &&
+             data.healthStatus is string && data.healthStatus.size() >= 1 && data.healthStatus.size() <= 120 &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuestionnaireVersion(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 1000 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.active is bool &&
+             data.customQuestions is list && data.customQuestions.size() <= 50 &&
+             data.disabledFieldIds is list && data.disabledFieldIds.size() <= 100 &&
+             data.requiredFieldOverrides is map &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 200 &&
+             data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 64 &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 64 &&
+             data.targetType is string && data.targetType.size() >= 1 && data.targetType.size() <= 64 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'designation', 'languagePreference', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       (incoming().role == 'FIELD_ENUMERATOR' || isBootstrappedAdmin());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (request.auth.uid == userId &&
+                          incoming().role == existing().role &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'designation', 'languagePreference', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'designation', 'languagePreference', 'updatedAt']))
+                       );
+
+      allow delete: if false;
+    }
+
+    match /beneficiaries/{beneficiaryId} {
+      allow get: if isSignedIn() && isValidId(beneficiaryId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(beneficiaryId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'beneficiaryCode', 'headName', 'village', 'district', 'surveyStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'beneficiaryCode', 'headName', 'gender', 'age', 'socialCategory', 'village', 'block', 'district', 'phone', 'surveyStatus', 'latestSurveyId', 'enumeratorName', 'createdAt', 'updatedAt']) &&
+                       isValidBeneficiary(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(beneficiaryId) &&
+                       isValidBeneficiary(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().beneficiaryCode == existing().beneficiaryCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['headName', 'gender', 'age', 'socialCategory', 'village', 'block', 'district', 'phone', 'surveyStatus', 'latestSurveyId', 'enumeratorName', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['headName', 'gender', 'age', 'socialCategory', 'village', 'block', 'district', 'phone', 'surveyStatus', 'latestSurveyId', 'enumeratorName', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(beneficiaryId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /surveys/{surveyId} {
+      allow get: if isSignedIn() && isValidId(surveyId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(surveyId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'beneficiaryId', 'beneficiaryCode', 'surveyCode', 'questionnaireVersion', 'status', 'consentObtained', 'village', 'headName', 'section1', 'section2', 'section3', 'section4', 'section6', 'section7', 'editCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'beneficiaryId', 'beneficiaryCode', 'surveyCode', 'questionnaireVersion', 'status', 'consentObtained', 'village', 'district', 'headName', 'respondentName', 'enumeratorName', 'section1', 'section2', 'section3', 'section4', 'section6', 'section7', 'customResponses', 'editCount', 'submittedAt', 'createdAt', 'updatedAt']) &&
+                       isValidSurvey(incoming()) &&
+                       exists(/databases/$(database)/documents/beneficiaries/$(incoming().beneficiaryId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(surveyId) &&
+                       isValidSurvey(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().beneficiaryId == existing().beneficiaryId &&
+                       incoming().beneficiaryCode == existing().beneficiaryCode &&
+                       incoming().surveyCode == existing().surveyCode &&
+                       incoming().questionnaireVersion == existing().questionnaireVersion &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Draft auto-save or submit transition by owner
+                         (existing().status == 'DRAFT' &&
+                          existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'consentObtained', 'village', 'district', 'headName', 'respondentName', 'enumeratorName', 'section1', 'section2', 'section3', 'section4', 'section6', 'section7', 'customResponses', 'submittedAt', 'updatedAt'])) ||
+                         // Action 2: Authorized post-submission revision (increments editCount)
+                         (existing().status == 'SUBMITTED' &&
+                          incoming().status == 'SUBMITTED' &&
+                          incoming().editCount == existing().editCount + 1 &&
+                          (existing().userId == request.auth.uid || isAdmin()) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['consentObtained', 'village', 'district', 'headName', 'respondentName', 'enumeratorName', 'section1', 'section2', 'section3', 'section4', 'section6', 'section7', 'customResponses', 'editCount', 'updatedAt'])) ||
+                         // Action 3: Administrator override
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'consentObtained', 'village', 'district', 'headName', 'respondentName', 'enumeratorName', 'section1', 'section2', 'section3', 'section4', 'section6', 'section7', 'customResponses', 'editCount', 'submittedAt', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(surveyId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /mussel_observations/{observationId} {
+      allow get: if isSignedIn() && isValidId(observationId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(observationId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'beneficiaryId', 'beneficiaryName', 'village', 'stage', 'cultureActivity', 'observationDate', 'cultureCycle', 'year', 'stockingDensity', 'numberAvailable', 'initialCohortCount', 'averageLengthMm', 'averageWeightG', 'mortalityCount', 'healthStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'beneficiaryId', 'surveyId', 'beneficiaryName', 'village', 'stage', 'cultureActivity', 'observationDate', 'cultureCycle', 'year', 'stockingDensity', 'numberAvailable', 'initialCohortCount', 'averageLengthMm', 'averageWeightG', 'mortalityCount', 'healthStatus', 'remarks', 'createdAt', 'updatedAt']) &&
+                       isValidMusselObservation(incoming()) &&
+                       exists(/databases/$(database)/documents/beneficiaries/$(incoming().beneficiaryId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(observationId) &&
+                       isValidMusselObservation(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().beneficiaryId == existing().beneficiaryId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (existing().userId == request.auth.uid || isAdmin()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['surveyId', 'beneficiaryName', 'village', 'stage', 'cultureActivity', 'observationDate', 'cultureCycle', 'year', 'stockingDensity', 'numberAvailable', 'initialCohortCount', 'averageLengthMm', 'averageWeightG', 'mortalityCount', 'healthStatus', 'remarks', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(observationId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /questionnaire_versions/{versionId} {
+      allow get: if isSignedIn() && isValidId(versionId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(versionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'versionNumber', 'title', 'active', 'customQuestions', 'disabledFieldIds', 'requiredFieldOverrides', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'versionNumber', 'title', 'active', 'customQuestions', 'disabledFieldIds', 'requiredFieldOverrides', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidQuestionnaireVersion(incoming()) &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidId(versionId) &&
+                       isValidQuestionnaireVersion(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().versionNumber == existing().versionNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'active', 'customQuestions', 'disabledFieldIds', 'requiredFieldOverrides', 'notes', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'actorEmail', 'actorRole', 'action', 'targetType', 'targetId', 'summary', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'actorEmail', 'actorRole', 'action', 'targetType', 'targetId', 'summary', 'createdAt']) &&
+                       isValidAuditLog(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}

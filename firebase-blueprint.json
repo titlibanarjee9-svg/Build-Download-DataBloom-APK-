@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "SART IIT Guwahati project user profile and role assignment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User full name" },
+        "email": { "type": "string", "format": "email", "description": "Verified Google account email" },
+        "role": {
+          "type": "string",
+          "enum": ["ADMINISTRATOR", "PROJECT_COORDINATOR", "TECHNICAL_EXPERT", "FIELD_ENUMERATOR", "ANALYST"],
+          "description": "RBAC role"
+        },
+        "designation": { "type": "string", "description": "Project title or institutional unit" },
+        "languagePreference": { "type": "string", "enum": ["en", "as"], "description": "UI language preference" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Beneficiary": {
+      "title": "Beneficiary",
+      "description": "Registered household beneficiary profile for Aquavoltaics & Pearl Farming baseline survey.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner/Enumerator Firebase Auth UID" },
+        "beneficiaryCode": { "type": "string", "description": "Unique generated Beneficiary ID (e.g. DB-SART-2026-0001)" },
+        "headName": { "type": "string", "description": "Name of Head of Household" },
+        "gender": { "type": "string", "enum": ["M", "F", "O", ""], "description": "Gender of Head" },
+        "age": { "type": "integer", "description": "Age of Head in years" },
+        "socialCategory": { "type": "string", "enum": ["SC", "ST", "OBC", "General", ""], "description": "Social category" },
+        "village": { "type": "string", "description": "Village / Panchayat name" },
+        "block": { "type": "string", "description": "Development block" },
+        "district": { "type": "string", "description": "District name" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "surveyStatus": { "type": "string", "enum": ["PENDING", "DRAFT", "SUBMITTED"], "description": "Baseline survey lifecycle status" },
+        "latestSurveyId": { "type": "string", "description": "Linked baseline survey document ID" },
+        "enumeratorName": { "type": "string", "description": "Assigned enumerator name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "beneficiaryCode", "headName", "village", "district", "surveyStatus", "createdAt", "updatedAt"]
+    },
+    "BaselineSurvey": {
+      "title": "BaselineSurvey",
+      "description": "Complete 7-section household baseline survey for Aquavoltaics and Pearl Farming.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Enumerator Firebase Auth UID" },
+        "beneficiaryId": { "type": "string", "description": "Parent Beneficiary document ID" },
+        "beneficiaryCode": { "type": "string", "description": "Human-readable Beneficiary ID" },
+        "surveyCode": { "type": "string", "description": "Unique generated Survey ID" },
+        "questionnaireVersion": { "type": "integer", "description": "Schema version used when survey was recorded" },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED"], "description": "Submission status" },
+        "consentObtained": { "type": "boolean", "description": "Whether informed respondent consent was obtained" },
+        "village": { "type": "string", "description": "Village for village-wise comparison" },
+        "district": { "type": "string", "description": "District" },
+        "headName": { "type": "string", "description": "Head of household name" },
+        "respondentName": { "type": "string", "description": "Name of respondent (Section 07)" },
+        "enumeratorName": { "type": "string", "description": "Name of enumerator (Section 07)" },
+        "section1": { "type": "object", "description": "Section 01 Household Demographic and Socio-Economic Profile (18 fields)" },
+        "section2": { "type": "object", "description": "Section 02 Income, Livelihood and Landholding (10 fields)" },
+        "section3": { "type": "object", "description": "Section 03 Energy and Waterbody Resource Profile (14 fields)" },
+        "section4": { "type": "array", "description": "Section 04 Intervention Awareness, Access and Aspirations (5 interventions)" },
+        "section6": { "type": "object", "description": "Section 06 Additional Observations, supporting photo & document metadata" },
+        "section7": { "type": "object", "description": "Section 07 Digital Signatures (serialized strokes) and sign-off names" },
+        "customResponses": { "type": "object", "description": "Responses to dynamic administrator-added custom questions" },
+        "editCount": { "type": "integer", "description": "Number of authorized post-submission edits" },
+        "submittedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of final submission" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "beneficiaryId", "beneficiaryCode", "surveyCode", "questionnaireVersion", "status", "consentObtained", "village", "headName", "section1", "section2", "section3", "section4", "section6", "section7", "editCount", "createdAt", "updatedAt"]
+    },
+    "MusselObservation": {
+      "title": "MusselObservation",
+      "description": "Section 05 stage-wise freshwater mussel culture monitoring observation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Recorder Firebase Auth UID" },
+        "beneficiaryId": { "type": "string", "description": "Linked Beneficiary document ID" },
+        "surveyId": { "type": "string", "description": "Linked BaselineSurvey document ID (optional if standalone longitudinal check)" },
+        "beneficiaryName": { "type": "string", "description": "Beneficiary head name for reporting" },
+        "village": { "type": "string", "description": "Village name" },
+        "stage": {
+          "type": "string",
+          "enum": ["JUVENILE", "SUB_ADULT", "ADULT", "BROODSTOCK", "IMPLANTED", "POST_OPERATIVE", "GROW_OUT", "HARVEST_READY"],
+          "description": "One of the 8 mussel culture stages"
+        },
+        "cultureActivity": { "type": "string", "description": "Corresponding stage culture activity" },
+        "observationDate": { "type": "string", "description": "ISO date YYYY-MM-DD" },
+        "cultureCycle": { "type": "string", "description": "Culture cycle label" },
+        "year": { "type": "integer", "description": "Observation year" },
+        "stockingDensity": { "type": "number", "description": "Stocking density" },
+        "numberAvailable": { "type": "integer", "description": "Number of live mussels available" },
+        "initialCohortCount": { "type": "integer", "description": "Validated initial cohort count (0 if unrecorded)" },
+        "averageLengthMm": { "type": "number", "description": "Average shell length in mm" },
+        "averageWeightG": { "type": "number", "description": "Average weight in grams" },
+        "mortalityCount": { "type": "integer", "description": "Observed mortality count" },
+        "healthStatus": { "type": "string", "description": "Health status summary" },
+        "remarks": { "type": "string", "description": "Remarks and technical observations" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "beneficiaryId", "beneficiaryName", "village", "stage", "cultureActivity", "observationDate", "cultureCycle", "year", "stockingDensity", "numberAvailable", "initialCohortCount", "averageLengthMm", "averageWeightG", "mortalityCount", "healthStatus", "createdAt", "updatedAt"]
+    },
+    "QuestionnaireVersion": {
+      "title": "QuestionnaireVersion",
+      "description": "Version-controlled editable questionnaire configuration for administrators.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Author Firebase Auth UID" },
+        "versionNumber": { "type": "integer", "description": "Monotonically increasing questionnaire version number" },
+        "title": { "type": "string", "description": "Version title" },
+        "active": { "type": "boolean", "description": "Whether this version is active for new surveys" },
+        "customQuestions": { "type": "array", "description": "List of administrator-configured custom question definitions" },
+        "disabledFieldIds": { "type": "array", "description": "Optional field IDs deactivated by administrator" },
+        "requiredFieldOverrides": { "type": "object", "description": "Map of fieldId to boolean mandatory override" },
+        "notes": { "type": "string", "description": "Version change summary" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "versionNumber", "title", "active", "customQuestions", "disabledFieldIds", "requiredFieldOverrides", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit log recording submissions, edits, role changes, and exports.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Actor Firebase Auth UID" },
+        "actorEmail": { "type": "string", "description": "Actor email" },
+        "actorRole": { "type": "string", "description": "Actor role at time of event" },
+        "action": { "type": "string", "description": "Event type" },
+        "targetType": { "type": "string", "description": "Entity type affected" },
+        "targetId": { "type": "string", "description": "Target document ID or code" },
+        "summary": { "type": "string", "description": "Human-readable change summary" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "actorEmail", "actorRole", "action", "targetType", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and RBAC roles."
+    },
+    "/beneficiaries/{beneficiaryId}": {
+      "schema": { "$ref": "#/entities/Beneficiary" },
+      "description": "Registered household beneficiary profiles."
+    },
+    "/surveys/{surveyId}": {
+      "schema": { "$ref": "#/entities/BaselineSurvey" },
+      "description": "Complete 7-section baseline survey submissions and drafts."
+    },
+    "/mussel_observations/{observationId}": {
+      "schema": { "$ref": "#/entities/MusselObservation" },
+      "description": "Stage-wise repeatable freshwater mussel monitoring observations."
+    },
+    "/questionnaire_versions/{versionId}": {
+      "schema": { "$ref": "#/entities/QuestionnaireVersion" },
+      "description": "Versioned questionnaire definitions managed by administrators."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit trail of project actions."
+    }
+  }
+}

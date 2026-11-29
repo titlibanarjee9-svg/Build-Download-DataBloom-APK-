@@ -1,0 +1,8 @@
+{
+  "name": "DataBloom",
+  "description": "Digital baseline survey, beneficiary management, and aquavoltaics & freshwater pearl farming analytics platform for SART, IIT Guwahati.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

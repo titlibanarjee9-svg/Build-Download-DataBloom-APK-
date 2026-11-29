@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">DataBloom</string>
+    <string name="institution_name">School of Agro and Rural Technology (SART)</string>
+    <string name="institute_short">IIT Guwahati</string>
+    <string name="project_title">Aquavoltaics &amp; Freshwater Pearl Farming</string>
+    <string name="project_subtitle">Digital Baseline Survey &amp; Analytical Platform</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_beneficiaries">Beneficiaries</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_admin">Admin</string>
+    <string name="action_start_survey">Start New Survey</string>
+    <string name="action_register_beneficiary">Register Beneficiary</string>
+    <string name="action_save_draft">Save Draft</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_next">Next</string>
+    <string name="action_submit">Submit Survey</string>
+    <string name="action_export_reports">Export Reports</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="status_submitted">Submitted</string>
+    <string name="status_draft">Draft</string>
+    <string name="status_pending">Pending</string>
+    <string name="consent_statement">I confirm that the purpose of this SART, IIT Guwahati baseline survey on Aquavoltaics and Freshwater Pearl Farming has been explained to the respondent, and voluntary informed consent has been obtained prior to recording household information.</string>
+    <string name="about_us_title">About Us</string>
+    <string name="about_us_platform_desc">DATABLOOM is an online digital baseline survey and analytical platform created for the School of Agro and Rural Technology (SART), Indian Institute of Technology Guwahati (IIT Guwahati) to collect, validate, analyze, and report household demographic, socio-economic, livelihood, waterbody, aquavoltaics, and freshwater pearl farming data.</string>
+    <string name="about_us_credits_heading">Editor &amp; Developer</string>
+    <string name="about_us_developer_name">Prabhanjan Maity</string>
+    <string name="about_us_developer_role">Editor &amp; Developer of DATABLOOM</string>
+    <string name="about_us_developer_bio">Prabhanjan Maity serves as the Editor and Developer of this application, overseeing the design, architecture, questionnaire workflow, and analytical capabilities of DATABLOOM.</string>
+    <string name="about_us_app_version">Version 1.0 • Baseline Edition</string>
+</resources>
